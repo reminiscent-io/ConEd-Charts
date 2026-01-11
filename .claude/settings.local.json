@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npm run check:*)",
+      "WebSearch",
+      "WebFetch(domain:docs.bayou.energy)",
+      "Bash(npm run build)"
+    ]
+  }
+}

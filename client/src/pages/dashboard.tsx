@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AreaChart, BarChart } from "@tremor/react";
-import { Zap, DollarSign, Leaf, Clock, RefreshCw, LogOut } from "lucide-react";
+import { Zap, DollarSign, Leaf, Clock, RefreshCw, LogOut, FileText, AlertCircle, ExternalLink } from "lucide-react";
 import { useLocation } from "wouter";
 import type { UsageResponse } from "@shared/schema";
 
@@ -87,6 +88,85 @@ function UsageAreaChart({ data, isLoading }: { data?: UsageResponse; isLoading: 
             yAxisWidth={48}
           />
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function BillsCard({ data, isLoading }: { data?: UsageResponse; isLoading: boolean }) {
+  if (isLoading) {
+    return (
+      <Card className="bg-zinc-900 border-zinc-800">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg text-white flex items-center gap-2">
+            <FileText className="w-5 h-5" />
+            Recent Bills
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-32 w-full bg-zinc-800" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!data?.bills || data.bills.length === 0) {
+    return null;
+  }
+
+  return (
+    <Card className="bg-zinc-900 border-zinc-800" data-testid="card-bills">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-lg text-white flex items-center gap-2">
+          <FileText className="w-5 h-5" />
+          Recent Bills
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {data.dataSource === "bills" && (
+          <Alert className="mb-4 bg-amber-950/30 border-amber-800">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription className="text-sm">
+              Interval data is not yet available. Showing bill data instead.
+            </AlertDescription>
+          </Alert>
+        )}
+        <div className="space-y-3">
+          {data.bills.map((bill) => (
+            <div
+              key={bill.id}
+              className="flex items-center justify-between p-4 rounded-lg bg-zinc-800/50 hover:bg-zinc-800 transition-colors"
+            >
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-white">
+                  {new Date(bill.periodStart).toLocaleDateString("en-US", { month: "short", year: "numeric" })} -{" "}
+                  {new Date(bill.periodEnd).toLocaleDateString("en-US", { month: "short", year: "numeric" })}
+                </p>
+                <p className="text-xs text-zinc-400">
+                  Statement Date: {new Date(bill.statementDate).toLocaleDateString()}
+                </p>
+                {bill.totalKwh && (
+                  <p className="text-xs text-zinc-500">{bill.totalKwh.toFixed(1)} kWh</p>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <p className="text-lg font-semibold text-emerald-400">
+                  ${bill.totalCost.toFixed(2)}
+                </p>
+                {bill.billFileUrl && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => window.open(bill.billFileUrl, "_blank")}
+                    className="text-zinc-400 hover:text-white"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
       </CardContent>
     </Card>
   );
@@ -255,14 +335,27 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Charts */}
-        <UsageAreaChart data={data} isLoading={isLoading} />
-        <CostHeatmapChart data={data} isLoading={isLoading} />
+        {/* Charts - Only show if we have interval data */}
+        {(!data || data.data.length > 0) && (
+          <>
+            <UsageAreaChart data={data} isLoading={isLoading} />
+            <CostHeatmapChart data={data} isLoading={isLoading} />
+          </>
+        )}
+
+        {/* Bills Card */}
+        <BillsCard data={data} isLoading={isLoading} />
 
         {/* Footer Info */}
         <div className="text-center py-4 text-xs text-zinc-600">
-          <p>Data provided by Bayou Energy API. Updates every 15 minutes.</p>
-          <p className="mt-1">Peak hours (4pm-9pm) have higher electricity rates.</p>
+          <p>Data provided by Bayou Energy API.{" "}
+            {data?.dataSource === "intervals" || data?.dataSource === "both"
+              ? "Updates every 15 minutes."
+              : "Bill data available."}
+          </p>
+          {(data?.dataSource === "intervals" || data?.dataSource === "both") && (
+            <p className="mt-1">Peak hours (4pm-9pm) have higher electricity rates.</p>
+          )}
         </div>
       </main>
     </div>
