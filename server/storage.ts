@@ -1,37 +1,32 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
+import type { ConnectionStatus, UsageResponse } from "@shared/schema";
 
-// modify the interface with any CRUD methods
-// you might need
+// Storage interface for NYC Power View
+// Currently using in-memory storage for connection state
+// Can be extended to use database for historical usage data
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getConnectionStatus(): Promise<ConnectionStatus>;
+  setConnectionStatus(status: ConnectionStatus): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private connectionStatus: ConnectionStatus;
 
   constructor() {
-    this.users = new Map();
+    this.connectionStatus = {
+      connected: false,
+      utility: undefined,
+      accountId: undefined,
+      lastSync: undefined,
+    };
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getConnectionStatus(): Promise<ConnectionStatus> {
+    return this.connectionStatus;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async setConnectionStatus(status: ConnectionStatus): Promise<void> {
+    this.connectionStatus = status;
   }
 }
 
