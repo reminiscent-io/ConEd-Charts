@@ -1,18 +1,34 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+// Usage data point for 15-minute intervals
+export const usageDataPointSchema = z.object({
+  timestamp: z.string(),
+  kWh: z.number(),
+  cost: z.number(),
+  isPeak: z.boolean(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export type UsageDataPoint = z.infer<typeof usageDataPointSchema>;
+
+// Usage response from API
+export const usageResponseSchema = z.object({
+  data: z.array(usageDataPointSchema),
+  summary: z.object({
+    totalKwh: z.number(),
+    estimatedCost: z.number(),
+    carbonImpact: z.number(),
+    lastUpdated: z.string(),
+  }),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export type UsageResponse = z.infer<typeof usageResponseSchema>;
+
+// Connection status
+export const connectionStatusSchema = z.object({
+  connected: z.boolean(),
+  utility: z.string().optional(),
+  accountId: z.string().optional(),
+  lastSync: z.string().optional(),
+});
+
+export type ConnectionStatus = z.infer<typeof connectionStatusSchema>;
